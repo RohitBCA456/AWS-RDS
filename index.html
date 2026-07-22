@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>S3 Presigned Upload Test</title>
+</head>
+<body>
+  <h2>Upload File to S3</h2>
+  <input type="file" id="fileInput" />
+  <button onclick="uploadFile()">Upload</button>
+
+  <script>
+    async function uploadFile() {
+      const fileInput = document.getElementById("fileInput");
+      const file = fileInput.files[0];
+      if (!file) return alert("Please select a file!");
+
+      // 1. Get Presigned URL from Express
+      const res = await fetch("http://localhost:2000/api/upload/initiate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contentType: file.type,
+          fileExtension: file.name.split(".").pop(),
+        }),
+      });
+
+      const { uploadURL, s3Key } = await res.json();
+      console.log("Presigned URL received:", uploadURL);
+
+      // 2. Direct PUT to S3
+      const s3Res = await fetch(uploadURL, {
+        method: "PUT",
+        headers: { "Content-Type": file.type },
+        body: file,
+      });
+
+      if (s3Res.ok) {
+        alert("Uploaded successfully directly to S3!");
+      } else {
+        alert("Upload failed! Check browser console.");
+      }
+    }
+  </script>
+</body>
+</html>
